@@ -1,0 +1,86 @@
+import os
+import requests
+from openai import OpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+# 1️⃣ Generate Script
+def generate_script(topic):
+    response = client.chat.completions.create(
+        model="gpt-4.1",
+        messages=[
+            {"role": "system", "content": "You are a YouTube content creator."},
+            {"role": "user", "content": f"Write a fun engaging YouTube script about {topic}"}
+        ]
+    )
+    return response.choices[0].message.content
+
+
+# 2️⃣ Generate Thumbnail Image
+def generate_image(prompt):
+    response = client.images.generate(
+        model="gpt-image-1",
+        prompt=prompt,
+        size="1024x1024"
+    )
+
+    image_base64 = response.data[0].b64_json
+
+    with open("thumbnail.png", "wb") as f:
+        import base64
+        f.write(base64.b64decode(image_base64))
+
+    return "thumbnail.png"
+
+
+# 3️⃣ Generate Voice (ElevenLabs)
+def generate_voice(text):
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{os.getenv('VOICE_ID')}"
+
+    headers = {
+        "xi-api-key": os.getenv("ELEVENLABS_API_KEY"),
+        "Content-Type": "application/json"
+    }
+
+    data = {
+        "text": text,
+        "voice_settings": {
+            "stability": 0.5,
+            "similarity_boost": 0.7
+        }
+    }
+
+    response = requests.post(url, json=data, headers=headers)
+
+    with open("voice.mp3", "wb") as f:
+        f.write(response.content)
+
+    return "voice.mp3"
+
+
+# 🎬 MAIN FUNCTION
+def run_ai():
+    topic = input("Enter your video topic: ")
+
+    print("\n🧠 Generating Script...")
+    script = generate_script(topic)
+    print("\nSCRIPT:\n", script)
+
+    print("\n🎨 Generating Thumbnail...")
+    image_path = generate_image(f"Bright colorful YouTube thumbnail about {topic}")
+
+    print("\n🔊 Generating Voice...")
+    voice_path = generate_voice(script)
+
+    print("\n✅ DONE!")
+    print(f"Thumbnail saved: {image_path}")
+    print(f"Voice saved: {voice_path}")
+    print("\n👉 Now upload to Runway ML or Pika Labs to create video")
+
+
+# RUN
+if __name__ == "__main__":
+    run_ai()
